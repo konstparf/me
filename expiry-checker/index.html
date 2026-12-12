@@ -423,12 +423,27 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Подсказка мельче и легче числа: «Ввести срок» — действие, а не значение. */
-  #days::placeholder {
+  /* Подсказка — свой элемент поверх поля, а не placeholder: метрики placeholder
+     браузер считает сам, поэтому по вертикали он уезжал на пару пикселей.
+     Флекс центрирует ровно, независимо от шрифта и единицы. */
+  .field-wrap {
+    position: relative;
+    display: flex;
+    min-width: 0;
+  }
+
+  .field-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
     font-size: 15px;
     font-weight: 500;
     color: var(--muted);
     opacity: 0.8;
+    pointer-events: none;
   }
 
   .presets {
@@ -661,7 +676,10 @@
     </div>
     <div class="stepper">
       <button type="button" class="step" id="minus" aria-label="Уменьшить срок на один день">−</button>
-      <input id="days" type="text" inputmode="numeric" pattern="[0-9]*" step="1" placeholder="Ввести срок" enterkeyhint="done" aria-label="Срок годности в днях" autocomplete="off">
+      <div class="field-wrap">
+        <input id="days" type="text" inputmode="numeric" pattern="[0-9]*" step="1" enterkeyhint="done" aria-label="Срок годности в днях" autocomplete="off">
+        <span class="field-hint" id="daysHint" aria-hidden="true">Ввести срок</span>
+      </div>
       <button type="button" class="step" id="plus" aria-label="Увеличить срок на один день">+</button>
     </div>
     <div class="presets" id="presets" role="group" aria-label="Готовые сроки"></div>
@@ -804,6 +822,7 @@
 
   var dateInput = document.getElementById('made');
   var daysInput = document.getElementById('days');
+  var daysHint = document.getElementById('daysHint');
   var presetsBox = document.getElementById('presets');
   var unitsBox = document.getElementById('units');
   var calTitle = document.getElementById('calTitle');
@@ -982,6 +1001,10 @@
     highlight(numOk ? num : null);
     renderCalendar(made);
     dateInput.max = toISO(now);
+
+    // Подсказка видна только в пустом поле. Ставим до возможного раннего выхода,
+    // чтобы сброс и смена единицы тоже обновляли её.
+    daysHint.hidden = raw !== '';
 
     if (!made || future || !numOk) {
       resultBox.hidden = true;
