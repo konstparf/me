@@ -140,6 +140,9 @@
     outline-offset: 2px;
   }
 
+  /* body получает фокус скриптом после сброса: рамка вокруг всей страницы не нужна. */
+  body:focus { outline: none; }
+
   input {
     background: var(--field);
     border: 1px solid var(--line);
@@ -1197,7 +1200,20 @@
   minusButton.addEventListener('click', function () { step(-1); });
   plusButton.addEventListener('click', function () { step(1); });
 
+  // После сброса фокус не переводим в поле срока: на телефоне это открывает клавиатуру.
+  // И не оставляем его в блоке результата, который сейчас получит hidden. Отдаём фокус
+  // body и делаем его точкой старта Tab — иначе первый Tab после сброса пропадает.
+  function releaseFocus() {
+    var active = document.activeElement;
+    if (active && active !== document.body && active.blur) active.blur();
+    var body = document.body;
+    body.setAttribute('tabindex', '-1');
+    body.focus();
+    body.removeAttribute('tabindex');
+  }
+
   document.getElementById('reset').addEventListener('click', function () {
+    releaseFocus();
     dateInput.value = toISO(today());
     daysInput.value = '';
     currentUnit = 'days';
@@ -1205,8 +1221,6 @@
     renderUnits();
     render();
     save();
-    // Поле очищено и перерисовано — фокус возвращаем в него, а не теряем в body.
-    daysInput.focus();
   });
 
   document.addEventListener('visibilitychange', function () {
